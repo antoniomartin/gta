@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (matches Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, must equal userId, 1..128 chars)
+    //   - email: string (required, immutable, lowercased auth token email, <= 254 chars)
+    //   - displayName: string (required, 1..100 chars)
+    //   - role: string (required, 'user' | 'admin'; must be 'user' on self-create; only admin can modify)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: tasks
+    // Document ID: {taskId}
+    // Fields:
+    //   - title: string (required, 1..200 chars)
+    //   - description: string (required, 0..5000 chars)
+    //   - requestedBy: string (required, 0..150 chars)
+    //   - requestedAt: string (required, 0..20 chars, YYYY-MM-DD)
+    //   - delegatedTo: list (required, max 50 items)
+    //   - delegatedEmails: list (required, max 50 lowercased email strings)
+    //   - status: string (required, 'Pendiente' | 'Pendiente información' | 'Consultado' | 'Respondido/Resuelto')
+    //   - dueDate: string (<= 20 chars) or null (required)
+    //   - isUrgent: bool (required)
+    //   - resolvedAt: string (<= 20 chars) or null (required)
+    //   - resolutionDescription: string (required, 0..5000 chars)
+    //   - createdByUid: string (required, immutable, 1..128 chars)
+    //   - createdByEmail: string (required, <= 254 chars)
+    //   - createdByName: string (required, <= 150 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      let allowedFields = ['uid', 'email', 'displayName', 'role', 'createdAt'];
+      return hasRequiredFields(allowedFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid == userId &&
+        isValidEmail(data.email) &&
+        isValidString(data.displayName, 1, 100) &&
+        data.role in ['user', 'admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTaskStatus(status) {
+      return status is string &&
+        status in ['Pendiente', 'Pendiente información', 'Consultado', 'Respondido/Resuelto'];
+    }
+
+    function isValidTask(data) {
+      let allowedFields = [
+        'title',
+        'description',
+        'requestedBy',
+        'requestedAt',
+        'delegatedTo',
+        'delegatedEmails',
+        'status',
+        'dueDate',
+        'isUrgent',
+        'resolvedAt',
+        'resolutionDescription',
+        'createdByUid',
+        'createdByEmail',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(allowedFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.description, 0, 5000) &&
+        isValidString(data.requestedBy, 0, 150) &&
+        isValidString(data.requestedAt, 0, 20) &&
+        data.delegatedTo is list && data.delegatedTo.size() <= 50 &&
+        data.delegatedEmails is list && data.delegatedEmails.size() <= 50 &&
+        isValidTaskStatus(data.status) &&
+        isValidNullableString(data.dueDate, 20) &&
+        data.isUrgent is bool &&
+        isValidNullableString(data.resolvedAt, 20) &&
+        isValidString(data.resolutionDescription, 0, 5000) &&
+        isValidString(data.createdByUid, 1, 128) &&
+        isValidString(data.createdByEmail, 0, 254) &&
+        isValidString(data.createdByName, 0, 150) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isTaskAssignee(taskData) {
+      return isAuthenticated() &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() in taskData.delegatedEmails;
+    }
+
+    function canAccessTask(taskData) {
+      return isAdmin() ||
+        (isAuthenticated() && taskData.createdByUid == request.auth.uid) ||
+        isTaskAssignee(taskData);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Authenticated team members can read/list users to pick assignees for task delegation.
+      allow read: if isAuthenticated();
+
+      // Users can create only their own profile with role strictly locked to 'user'.
+      allow create: if isOwner(userId) &&
+        request.auth.token.email != null &&
+        request.resource.data.email == request.auth.token.email.lower() &&
+        request.resource.data.role == 'user' &&
+        isValidUser(request.resource.data, userId);
+
+      // Users can update only their own displayName; admins can update only a user's role.
+      allow update: if isValidUser(request.resource.data, userId) && (
+        (
+          isOwner(userId) &&
+          areImmutableFieldsUnchanged(['uid', 'email', 'role', 'createdAt']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        ) ||
+        (
+          isAdmin() &&
+          areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'createdAt']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        )
+      );
+
+      // Disallow client-side user deletion.
+      allow delete: if false;
+    }
+
+    match /tasks/{taskId} {
+      allow read: if canAccessTask(resource.data);
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.createdByUid == request.auth.uid &&
+        isValidTask(request.resource.data);
+
+      allow update: if canAccessTask(resource.data) &&
+        isValidTask(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdByUid', 'createdAt']);
+
+      allow delete: if isAdmin() ||
+        (isAuthenticated() && resource.data.createdByUid == request.auth.uid);
+    }
+
+    // Default deny for all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
