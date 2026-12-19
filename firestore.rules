@@ -24,6 +24,7 @@ service cloud.firestore {
     //   - requestedAt: string (required, 0..20 chars, YYYY-MM-DD)
     //   - delegatedTo: list (required, max 50 items)
     //   - delegatedEmails: list (required, max 50 lowercased email strings)
+    //   - area: string (required, 'Profesional' | 'Personal')
     //   - status: string (required, 'Pendiente' | 'Pendiente información' | 'Consultado' | 'Respondido/Resuelto')
     //   - dueDate: string (<= 20 chars) or null (required)
     //   - isUrgent: bool (required)
@@ -97,6 +98,11 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidTaskArea(area) {
+      return area is string &&
+        area in ['Profesional', 'Personal'];
+    }
+
     function isValidTaskStatus(status) {
       return status is string &&
         status in ['Pendiente', 'Pendiente información', 'Consultado', 'Respondido/Resuelto'];
@@ -110,6 +116,7 @@ service cloud.firestore {
         'requestedAt',
         'delegatedTo',
         'delegatedEmails',
+        'area',
         'status',
         'dueDate',
         'isUrgent',
@@ -129,6 +136,7 @@ service cloud.firestore {
         isValidString(data.requestedAt, 0, 20) &&
         data.delegatedTo is list && data.delegatedTo.size() <= 50 &&
         data.delegatedEmails is list && data.delegatedEmails.size() <= 50 &&
+        isValidTaskArea(data.area) &&
         isValidTaskStatus(data.status) &&
         isValidNullableString(data.dueDate, 20) &&
         data.isUrgent is bool &&

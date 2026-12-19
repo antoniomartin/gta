@@ -1,11 +1,19 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { TaskItem } from '../types/task';
+import { TaskArea, TaskItem } from '../types/task';
 import { formatDateES, getTodayISO, isOverdue } from './dates';
 
-export function exportPendingTasksToPdf(tasks: TaskItem[], userName: string): void {
+export function exportPendingTasksToPdf(
+  tasks: TaskItem[],
+  userName: string,
+  areaFilter: 'all' | TaskArea = 'all',
+): void {
   const pendingTasks = tasks
-    .filter((t) => t.status !== 'Respondido/Resuelto')
+    .filter((t) => {
+      if (t.status === 'Respondido/Resuelto') return false;
+      if (areaFilter !== 'all' && (t.area || 'Profesional') !== areaFilter) return false;
+      return true;
+    })
     .sort((a, b) => {
       if (a.isUrgent !== b.isUrgent) return a.isUrgent ? -1 : 1;
       if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
@@ -27,10 +35,12 @@ export function exportPendingTasksToPdf(tasks: TaskItem[], userName: string): vo
   doc.setFillColor(79, 70, 229); // Indigo-600
   doc.rect(0, 0, 297, 26, 'F');
 
+  const areaLabel = areaFilter === 'all' ? 'Todas las áreas' : `Área ${areaFilter}`;
+
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(17);
   doc.setFont('helvetica', 'bold');
-  doc.text('Listado de Tareas Pendientes', 14, 12);
+  doc.text(`Listado de Tareas Pendientes · ${areaLabel}`, 14, 12);
 
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
@@ -49,7 +59,10 @@ export function exportPendingTasksToPdf(tasks: TaskItem[], userName: string): vo
   }
 
   const rows = pendingTasks.map((t) => {
-    const taskDetail = t.description ? `${t.title}\n${t.description}` : t.title;
+    const areaText = t.area === 'Personal' ? 'Personal' : 'Profesional';
+    const taskDetail = t.description
+      ? `[${areaText}] ${t.title}\n${t.description}`
+      : `[${areaText}] ${t.title}`;
     const requester = [t.requestedBy || '—', `Pedido: ${formatDateES(t.requestedAt)}`].join('\n');
     const delegates =
       t.delegatedTo && t.delegatedTo.length > 0

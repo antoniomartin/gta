@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Briefcase,
   CheckCircle2,
   Clock,
   FileDown,
   Filter,
+  Home,
+  Layers,
   ListTodo,
   LogOut,
   Plus,
@@ -18,10 +21,11 @@ import { TaskCard } from './components/TaskCard';
 import { TaskFormModal } from './components/TaskFormModal';
 import { useAuth } from './hooks/useAuth';
 import { useTasks } from './hooks/useTasks';
-import { TASK_STATUSES, TaskItem, TaskStatus } from './types/task';
+import { TASK_STATUSES, TaskArea, TaskItem, TaskStatus } from './types/task';
 import { exportPendingTasksToPdf } from './utils/exportPdf';
 
 type ScopeFilter = 'all' | 'mine' | 'delegated';
+type AreaFilter = 'all' | TaskArea;
 
 export function App() {
   const { appUser, loading, authError, setAuthError, login, register, logout } = useAuth();
@@ -29,6 +33,7 @@ export function App() {
     useTasks(appUser);
 
   const [search, setSearch] = useState('');
+  const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all');
@@ -37,11 +42,22 @@ export function App() {
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
 
+  const areaTasks = useMemo(() => {
+    if (areaFilter === 'all') return tasks;
+    return tasks.filter((t) => (t.area || 'Profesional') === areaFilter);
+  }, [tasks, areaFilter]);
+
+  const areaCounts = useMemo(() => {
+    const pro = tasks.filter((t) => (t.area || 'Profesional') === 'Profesional').length;
+    const per = tasks.filter((t) => t.area === 'Personal').length;
+    return { all: tasks.length, Profesional: pro, Personal: per };
+  }, [tasks]);
+
   const filteredTasks = useMemo(() => {
     if (!appUser) return [];
     const q = search.trim().toLowerCase();
 
-    return tasks.filter((t) => {
+    return areaTasks.filter((t) => {
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
       if (urgentOnly && !t.isUrgent) return false;
       if (scopeFilter === 'mine' && t.createdByUid !== appUser.uid) return false;
@@ -67,15 +83,15 @@ export function App() {
 
       return true;
     });
-  }, [tasks, appUser, search, statusFilter, urgentOnly, scopeFilter]);
+  }, [areaTasks, appUser, search, statusFilter, urgentOnly, scopeFilter]);
 
   const stats = useMemo(() => {
-    const total = tasks.length;
-    const pending = tasks.filter((t) => t.status !== 'Respondido/Resuelto').length;
-    const urgent = tasks.filter((t) => t.isUrgent && t.status !== 'Respondido/Resuelto').length;
-    const resolved = tasks.filter((t) => t.status === 'Respondido/Resuelto').length;
+    const total = areaTasks.length;
+    const pending = areaTasks.filter((t) => t.status !== 'Respondido/Resuelto').length;
+    const urgent = areaTasks.filter((t) => t.isUrgent && t.status !== 'Respondido/Resuelto').length;
+    const resolved = areaTasks.filter((t) => t.status === 'Respondido/Resuelto').length;
     return { total, pending, urgent, resolved };
-  }, [tasks]);
+  }, [areaTasks]);
 
   if (loading) {
     return (
@@ -107,7 +123,7 @@ export function App() {
   };
 
   const handleExportPdf = () => {
-    exportPendingTasksToPdf(tasks, appUser.displayName);
+    exportPendingTasksToPdf(tasks, appUser.displayName, areaFilter);
   };
 
   return (
@@ -181,6 +197,71 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7 sm:px-6">
+        {/* Selector de Área (Todas / Profesional / Personal) */}
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setAreaFilter('all')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              areaFilter === 'all'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+            <span>Todas</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                areaFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {areaCounts.all}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAreaFilter('Profesional')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              areaFilter === 'Profesional'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'
+            }`}
+          >
+            <Briefcase className="h-4 w-4" />
+            <span>Área Profesional</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                areaFilter === 'Profesional'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-indigo-50 text-indigo-700'
+              }`}
+            >
+              {areaCounts.Profesional}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAreaFilter('Personal')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              areaFilter === 'Personal'
+                ? 'bg-teal-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-teal-50 hover:text-teal-700'
+            }`}
+          >
+            <Home className="h-4 w-4" />
+            <span>Área Personal</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                areaFilter === 'Personal' ? 'bg-white/20 text-white' : 'bg-teal-50 text-teal-700'
+              }`}
+            >
+              {areaCounts.Personal}
+            </span>
+          </button>
+        </div>
+
         {/* Resumen KPI */}
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition hover:shadow-sm">
@@ -330,6 +411,7 @@ export function App() {
           }
         }}
         initialTask={editingTask}
+        defaultArea={areaFilter === 'Personal' ? 'Personal' : 'Profesional'}
         users={users}
         currentUserEmail={appUser.email}
       />

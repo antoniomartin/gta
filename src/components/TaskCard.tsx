@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { TASK_STATUSES, TaskFormData, TaskItem, TaskStatus } from '../types/task';
 import { formatDateES, getTodayISO, isOverdue } from '../utils/dates';
-import { StatusBadge, UrgentBadge } from './StatusBadge';
+import { AreaBadge, StatusBadge, UrgentBadge } from './StatusBadge';
 
 interface TaskCardProps {
   task: TaskItem;
@@ -34,7 +34,10 @@ export function TaskCard({
   const isResolved = task.status === 'Respondido/Resuelto';
 
   const handleStatusSelect = async (newStatus: TaskStatus) => {
-    const update: Partial<TaskFormData> = { status: newStatus };
+    const update: Partial<TaskFormData> = {
+      status: newStatus,
+      area: task.area || 'Profesional',
+    };
     if (newStatus === 'Respondido/Resuelto' && !task.resolvedAt) {
       update.resolvedAt = getTodayISO();
     }
@@ -55,6 +58,7 @@ export function TaskCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {task.isUrgent && <UrgentBadge />}
+            <AreaBadge area={task.area} />
             <StatusBadge status={task.status} />
             {overdue && (
               <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">

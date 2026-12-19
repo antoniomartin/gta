@@ -1,5 +1,13 @@
-import { AlertTriangle, CheckCircle2, Clock, HelpCircle, MessageCircle } from 'lucide-react';
-import { TaskStatus } from '../types/task';
+import {
+  AlertTriangle,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  HelpCircle,
+  Home,
+  MessageCircle,
+} from 'lucide-react';
+import { TaskArea, TaskStatus } from '../types/task';
 
 const STATUS_STYLES: Record<
   TaskStatus,
@@ -40,6 +48,25 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
     >
       <Icon className="h-3.5 w-3.5" />
       {status}
+    </span>
+  );
+}
+
+export function AreaBadge({ area }: { area?: TaskArea }) {
+  const resolvedArea: TaskArea = area === 'Personal' ? 'Personal' : 'Profesional';
+  const isPersonal = resolvedArea === 'Personal';
+  const Icon = isPersonal ? Home : Briefcase;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+        isPersonal
+          ? 'border-teal-200 bg-teal-50 text-teal-700'
+          : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+      }`}
+    >
+      <Icon className="h-3 w-3" />
+      {resolvedArea}
     </span>
   );
 }

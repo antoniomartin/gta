@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Briefcase,
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Home,
   Plus,
   User,
   UserPlus,
@@ -13,6 +15,7 @@ import {
   AppUser,
   DelegatedPerson,
   TASK_STATUSES,
+  TaskArea,
   TaskFormData,
   TaskItem,
   TaskStatus,
@@ -24,6 +27,7 @@ interface TaskFormModalProps {
   onClose: () => void;
   onSave: (data: TaskFormData) => Promise<void>;
   initialTask?: TaskItem | null;
+  defaultArea?: TaskArea;
   users: AppUser[];
   currentUserEmail: string;
 }
@@ -33,9 +37,11 @@ export function TaskFormModal({
   onClose,
   onSave,
   initialTask,
+  defaultArea = 'Profesional',
   users,
   currentUserEmail,
 }: TaskFormModalProps) {
+  const [area, setArea] = useState<TaskArea>(defaultArea);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [requestedBy, setRequestedBy] = useState('');
@@ -57,6 +63,7 @@ export function TaskFormModal({
     if (!isOpen) return;
     setError(null);
     if (initialTask) {
+      setArea(initialTask.area === 'Personal' ? 'Personal' : 'Profesional');
       setTitle(initialTask.title);
       setDescription(initialTask.description);
       setRequestedBy(initialTask.requestedBy);
@@ -68,6 +75,7 @@ export function TaskFormModal({
       setResolvedAt(initialTask.resolvedAt || '');
       setResolutionDescription(initialTask.resolutionDescription || '');
     } else {
+      setArea(defaultArea);
       setTitle('');
       setDescription('');
       setRequestedBy('');
@@ -82,7 +90,7 @@ export function TaskFormModal({
     setSelectedUserUid('');
     setManualEmail('');
     setManualName('');
-  }, [isOpen, initialTask]);
+  }, [isOpen, initialTask, defaultArea]);
 
   if (!isOpen) return null;
 
@@ -136,6 +144,7 @@ export function TaskFormModal({
     setError(null);
     try {
       await onSave({
+        area,
         title: title.trim(),
         description: description.trim(),
         requestedBy: requestedBy.trim(),
@@ -269,8 +278,40 @@ export function TaskFormModal({
 
               {/* Columna derecha: Estado, Urgencia, Fechas y Delegación */}
               <div className="space-y-5 lg:col-span-5">
-                {/* Estado y Urgencia */}
+                {/* Área, Estado y Urgencia */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Área
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setArea('Profesional')}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          area === 'Profesional'
+                            ? 'border-indigo-300 bg-indigo-600 text-white shadow-xs'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Briefcase className="h-3.5 w-3.5" />
+                        Profesional
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setArea('Personal')}
+                        className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          area === 'Personal'
+                            ? 'border-teal-300 bg-teal-600 text-white shadow-xs'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Home className="h-3.5 w-3.5" />
+                        Personal
+                      </button>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
                       Estado actual

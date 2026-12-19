@@ -11,6 +11,10 @@ export const TASK_STATUSES: TaskStatus[] = [
   'Respondido/Resuelto',
 ];
 
+export type TaskArea = 'Profesional' | 'Personal';
+
+export const TASK_AREAS: TaskArea[] = ['Profesional', 'Personal'];
+
 export interface DelegatedPerson {
   email: string;
   name: string;
@@ -18,6 +22,7 @@ export interface DelegatedPerson {
 
 export interface TaskItem {
   id: string;
+  area?: TaskArea; // Opcional para compatibilidad con tareas antiguas (por defecto 'Profesional')
   title: string;
   description: string;
   requestedBy: string;
@@ -39,7 +44,9 @@ export interface TaskItem {
 export type TaskFormData = Omit<
   TaskItem,
   'id' | 'createdByUid' | 'createdByEmail' | 'createdByName' | 'createdAt' | 'updatedAt'
->;
+> & {
+  area: TaskArea;
+};
 
 export type UserRole = 'user' | 'admin';
 
