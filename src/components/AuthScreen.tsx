@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { CheckSquare, Lock, Mail, User, AlertCircle } from 'lucide-react';
+import { Lock, Mail, User, AlertCircle } from 'lucide-react';
 import { isFirebaseConfigured } from '../firebase/config';
 
 interface AuthScreenProps {
@@ -37,9 +37,11 @@ export function AuthScreen({ onLogin, onRegister, authError, clearError }: AuthS
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-100 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <CheckSquare className="h-6 w-6" />
-          </div>
+          <img
+            src="./icon.svg"
+            alt="Gestor de Tareas"
+            className="mb-3 h-14 w-14 rounded-2xl shadow-md"
+          />
           <h1 className="text-2xl font-bold text-slate-900">Gestor de Tareas</h1>
           <p className="mt-1 text-sm text-slate-500">
             {isRegister

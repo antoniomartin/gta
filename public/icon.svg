@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="card-grad" x1="32" y1="26" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EEF2FF" />
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo redondeado -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg-grad)" />
+  <rect x="7.5" y="7.5" width="113" height="113" rx="26.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="3" />
+
+  <!-- Tarjeta central -->
+  <rect x="28" y="24" width="72" height="80" rx="16" fill="url(#card-grad)" />
+
+  <!-- Clip superior -->
+  <rect x="46" y="17" width="36" height="13" rx="6.5" fill="#C7D2FE" />
+  <circle cx="64" cy="23.5" r="2.5" fill="#4F46E5" />
+
+  <!-- Check 1 (completado) -->
+  <circle cx="45" cy="49" r="7" fill="#10B981" />
+  <path d="M41.8 49.2L44 51.4L48.4 46.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="57" y="46" width="30" height="6" rx="3" fill="#4F46E5" fill-opacity="0.85" />
+
+  <!-- Check 2 (en curso) -->
+  <circle cx="45" cy="68" r="6" stroke="#6366F1" stroke-width="2.2" fill="#FFFFFF" />
+  <rect x="57" y="65" width="24" height="6" rx="3" fill="#94A3B8" fill-opacity="0.55" />
+
+  <!-- Check 3 (urgente / destacado) -->
+  <circle cx="45" cy="87" r="6" fill="#F43F5E" fill-opacity="0.16" stroke="#F43F5E" stroke-width="2.2" />
+  <rect x="57" y="84" width="28" height="6" rx="3" fill="#94A3B8" fill-opacity="0.45" />
+</svg>
