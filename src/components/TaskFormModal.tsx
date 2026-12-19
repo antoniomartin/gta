@@ -1,5 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { AlertTriangle, Plus, UserPlus, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  Plus,
+  User,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import {
   AppUser,
   DelegatedPerson,
@@ -38,7 +47,6 @@ export function TaskFormModal({
   const [resolvedAt, setResolvedAt] = useState('');
   const [resolutionDescription, setResolutionDescription] = useState('');
 
-  // Estado auxiliar para añadir delegados manualmente o desde selector
   const [selectedUserUid, setSelectedUserUid] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [manualName, setManualName] = useState('');
@@ -105,7 +113,9 @@ export function TaskFormModal({
   };
 
   const removeDelegate = (emailToRemove: string) => {
-    setDelegatedTo((prev) => prev.filter((p) => p.email.toLowerCase() !== emailToRemove.toLowerCase()));
+    setDelegatedTo((prev) =>
+      prev.filter((p) => p.email.toLowerCase() !== emailToRemove.toLowerCase()),
+    );
   };
 
   const handleStatusChange = (newStatus: TaskStatus) => {
@@ -154,252 +164,290 @@ export function TaskFormModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
-          <h2 className="text-lg font-bold text-slate-900">
-            {initialTask ? 'Editar tarea' : 'Nueva tarea'}
-          </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 lg:p-6 backdrop-blur-sm">
+      <div className="flex h-[94vh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl">
+        {/* Cabecera fija */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 via-white to-white px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+              <ClipboardList className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {initialTask ? 'Editar tarea' : 'Nueva tarea'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {initialTask
+                  ? 'Actualiza el estado, la delegación o los detalles de resolución'
+                  : 'Completa los detalles, asigna responsables y define la fecha objetivo'}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            title="Cerrar"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
-          {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {error}
-            </div>
-          )}
-
-          {/* Título + Urgente */}
-          <div className="space-y-3">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Título de la tarea *
-              </label>
-              <input
-                type="text"
-                required
-                maxLength={200}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ej. Revisar presupuesto del proveedor"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-              <input
-                type="checkbox"
-                checked={isUrgent}
-                onChange={(e) => setIsUrgent(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
-              />
-              <AlertTriangle
-                className={`h-4 w-4 ${isUrgent ? 'text-rose-600' : 'text-slate-400'}`}
-              />
-              <span>¿Es urgente?</span>
-            </label>
-          </div>
-
-          {/* Descripción */}
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Descripción detallada
-            </label>
-            <textarea
-              rows={3}
-              maxLength={5000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detalles, contexto o pasos necesarios para completar la tarea..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
-
-          {/* Quién lo pidió & Fecha petición */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                ¿Quién lo pidió?
-              </label>
-              <input
-                type="text"
-                maxLength={150}
-                value={requestedBy}
-                onChange={(e) => setRequestedBy(e.target.value)}
-                placeholder="Nombre, cliente o departamento"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Fecha en que lo pidió
-              </label>
-              <input
-                type="date"
-                value={requestedAt}
-                onChange={(e) => setRequestedAt(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-          </div>
-
-          {/* Estado & Fecha objetivo */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Estado</label>
-              <select
-                value={status}
-                onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              >
-                {TASK_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Fecha objetivo
-              </label>
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-          </div>
-
-          {/* Delegar a varias personas */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-            <label className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-              <UserPlus className="h-4 w-4 text-indigo-600" />
-              Delegar tarea (puedes añadir varias personas)
-            </label>
-
-            {delegatedTo.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {delegatedTo.map((person) => (
-                  <span
-                    key={person.email}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800"
-                  >
-                    <span>{person.name}</span>
-                    <span className="text-indigo-400">({person.email})</span>
-                    <button
-                      type="button"
-                      onClick={() => removeDelegate(person.email)}
-                      className="rounded-full p-0.5 text-indigo-500 hover:bg-indigo-200/60 hover:text-indigo-800"
-                      title="Quitar persona"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
+        {/* Cuerpo scrollable en 2 columnas amplias */}
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-y-auto p-6">
+            {error && (
+              <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                {error}
               </div>
             )}
 
-            <div className="space-y-2.5">
-              {availableUsers.length > 0 && (
-                <select
-                  value={selectedUserUid}
-                  onChange={(e) => handleSelectTeamUser(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                >
-                  <option value="">Seleccionar usuario registrado del equipo...</option>
-                  {availableUsers.map((u) => (
-                    <option key={u.uid} value={u.uid}>
-                      {u.displayName} ({u.email})
-                    </option>
-                  ))}
-                </select>
-              )}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Columna izquierda: Qué hay que hacer + Resolución */}
+              <div className="space-y-5 lg:col-span-7">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    Título de la tarea *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={200}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ej. Revisar presupuesto del proveedor"
+                    className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-base font-medium text-slate-900 shadow-xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="email"
-                  value={manualEmail}
-                  onChange={(e) => setManualEmail(e.target.value)}
-                  placeholder="Email de la persona..."
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={manualName}
-                  onChange={(e) => setManualName(e.target.value)}
-                  placeholder="Nombre (opcional)"
-                  className="sm:w-40 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddManualDelegate}
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-                >
-                  <Plus className="h-4 w-4" />
-                  Añadir
-                </button>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    Descripción detallada
+                  </label>
+                  <textarea
+                    rows={6}
+                    maxLength={5000}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Explica el contexto, requisitos, enlaces o pasos necesarios para completar la tarea..."
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm leading-relaxed text-slate-800 shadow-xs transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+
+                {/* Bloque de resolución */}
+                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      Resolución de la tarea
+                    </h3>
+                    <div className="w-44">
+                      <input
+                        type="date"
+                        aria-label="Fecha de resolución"
+                        value={resolvedAt}
+                        onChange={(e) => setResolvedAt(e.target.value)}
+                        className="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-emerald-800">
+                      Descripción de la resolución / respuesta obtenida
+                    </label>
+                    <textarea
+                      rows={4}
+                      maxLength={5000}
+                      value={resolutionDescription}
+                      onChange={(e) => setResolutionDescription(e.target.value)}
+                      placeholder="Anota cómo se resolvió, la respuesta recibida o los acuerdos finales..."
+                      className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+                </div>
               </div>
-              <p className="text-xs text-slate-500">
-                Las personas añadidas por email verán esta tarea automáticamente cuando inicien
-                sesión con ese correo.
-              </p>
+
+              {/* Columna derecha: Estado, Urgencia, Fechas y Delegación */}
+              <div className="space-y-5 lg:col-span-5">
+                {/* Estado y Urgencia */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Estado actual
+                    </label>
+                    <select
+                      value={status}
+                      onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                      {TASK_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition ${
+                      isUrgent
+                        ? 'border-rose-300 bg-rose-50 text-rose-800 shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 text-sm font-semibold">
+                      <AlertTriangle
+                        className={`h-4 w-4 ${isUrgent ? 'text-rose-600' : 'text-slate-400'}`}
+                      />
+                      Marcar como urgente
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={isUrgent}
+                      onChange={(e) => setIsUrgent(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                    />
+                  </label>
+                </div>
+
+                {/* Solicitante y Fechas */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Origen y planificación
+                  </h3>
+
+                  <div>
+                    <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                      <User className="h-3.5 w-3.5 text-slate-400" />
+                      ¿Quién lo pidió?
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={requestedBy}
+                      onChange={(e) => setRequestedBy(e.target.value)}
+                      placeholder="Nombre, cliente o departamento"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                        Fecha petición
+                      </label>
+                      <input
+                        type="date"
+                        value={requestedAt}
+                        onChange={(e) => setRequestedAt(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <Calendar className="h-3.5 w-3.5 text-indigo-500" />
+                        Fecha objetivo
+                      </label>
+                      <input
+                        type="date"
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Delegar a varias personas */}
+                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3">
+                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                    <UserPlus className="h-4 w-4 text-indigo-600" />
+                    Delegar tarea (múltiples personas)
+                  </label>
+
+                  {delegatedTo.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {delegatedTo.map((person) => (
+                        <span
+                          key={person.email}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-medium text-indigo-900 shadow-2xs"
+                        >
+                          <span>{person.name}</span>
+                          <span className="text-slate-400">({person.email})</span>
+                          <button
+                            type="button"
+                            onClick={() => removeDelegate(person.email)}
+                            className="rounded-full p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            title="Quitar persona"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {availableUsers.length > 0 && (
+                    <select
+                      value={selectedUserUid}
+                      onChange={(e) => handleSelectTeamUser(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    >
+                      <option value="">Seleccionar usuario del equipo...</option>
+                      {availableUsers.map((u) => (
+                        <option key={u.uid} value={u.uid}>
+                          {u.displayName} ({u.email})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  <div className="space-y-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="email"
+                        value={manualEmail}
+                        onChange={(e) => setManualEmail(e.target.value)}
+                        placeholder="Email de la persona..."
+                        className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={manualName}
+                        onChange={(e) => setManualName(e.target.value)}
+                        placeholder="Nombre"
+                        className="sm:w-32 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddManualDelegate}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Añadir persona por email
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Resolución */}
-          <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-800">Resolución</h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Fecha de resolución
-                </label>
-                <input
-                  type="date"
-                  value={resolvedAt}
-                  onChange={(e) => setResolvedAt(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Descripción de la resolución
-              </label>
-              <textarea
-                rows={2}
-                maxLength={5000}
-                value={resolutionDescription}
-                onChange={(e) => setResolutionDescription(e.target.value)}
-                placeholder="Cómo se resolvió, respuesta recibida o acuerdos alcanzados..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+          {/* Pie fijo */}
+          <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+              className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
             >
               {saving ? 'Guardando...' : initialTask ? 'Guardar cambios' : 'Crear tarea'}
             </button>
