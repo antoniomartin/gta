@@ -15,6 +15,15 @@ export type TaskArea = 'Profesional' | 'Personal';
 
 export const TASK_AREAS: TaskArea[] = ['Profesional', 'Personal'];
 
+export type RecurrenceFrequency = 'none' | 'daily' | 'interval_days' | 'weekly' | 'monthly';
+
+export interface RecurrenceConfig {
+  frequency: RecurrenceFrequency;
+  intervalDays?: number; // para 'interval_days' (ej. cada 3 días)
+  weekdays?: number[]; // para 'weekly': 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
+  monthDay?: number; // para 'monthly': 1..31
+}
+
 export interface DelegatedPerson {
   email: string;
   name: string;
@@ -34,6 +43,7 @@ export interface TaskItem {
   isUrgent: boolean;
   resolvedAt: string | null; // YYYY-MM-DD or null
   resolutionDescription: string;
+  recurrence?: RecurrenceConfig;
   createdByUid: string;
   createdByEmail: string;
   createdByName: string;

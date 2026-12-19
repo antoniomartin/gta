@@ -21,7 +21,8 @@ import { TaskCard } from './components/TaskCard';
 import { TaskFormModal } from './components/TaskFormModal';
 import { useAuth } from './hooks/useAuth';
 import { useTasks } from './hooks/useTasks';
-import { TASK_STATUSES, TaskArea, TaskItem, TaskStatus } from './types/task';
+import { TASK_STATUSES, TaskArea, TaskFormData, TaskItem, TaskStatus } from './types/task';
+import { formatDateES, getNextDueDate, getTodayISO } from './utils/dates';
 import { exportPendingTasksToPdf } from './utils/exportPdf';
 
 type ScopeFilter = 'all' | 'mine' | 'delegated';
@@ -41,6 +42,7 @@ export function App() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const areaTasks = useMemo(() => {
     if (areaFilter === 'all') return tasks;
@@ -126,6 +128,65 @@ export function App() {
     exportPendingTasksToPdf(tasks, appUser.displayName, areaFilter);
   };
 
+  const spawnNextRecurrenceIfNeeded = async (
+    baseData: TaskFormData,
+    previousStatus: TaskStatus | null,
+  ) => {
+    const rec = baseData.recurrence;
+    if (!rec || rec.frequency === 'none') return;
+    if (baseData.status !== 'Respondido/Resuelto' || previousStatus === 'Respondido/Resuelto') {
+      return;
+    }
+
+    const nextDue = getNextDueDate(baseData.dueDate, rec);
+    await createTask({
+      area: baseData.area,
+      title: baseData.title,
+      description: baseData.description,
+      requestedBy: baseData.requestedBy,
+      requestedAt: getTodayISO(),
+      delegatedTo: baseData.delegatedTo,
+      delegatedEmails: baseData.delegatedEmails,
+      status: 'Pendiente',
+      dueDate: nextDue,
+      isUrgent: baseData.isUrgent,
+      resolvedAt: null,
+      resolutionDescription: '',
+      recurrence: rec,
+    });
+
+    setToastMessage(
+      nextDue
+        ? `Tarea resuelta. Se ha programado la siguiente repetición para el ${formatDateES(nextDue)}.`
+        : 'Tarea resuelta. Se ha creado la siguiente repetición pendiente.',
+    );
+    setTimeout(() => setToastMessage(null), 6000);
+  };
+
+  const handleQuickStatusChange = async (task: TaskItem, data: Partial<TaskFormData>) => {
+    await updateTask(task.id, data);
+    if (data.status === 'Respondido/Resuelto' && task.recurrence?.frequency && task.recurrence.frequency !== 'none') {
+      await spawnNextRecurrenceIfNeeded(
+        {
+          area: task.area || 'Profesional',
+          title: task.title,
+          description: task.description,
+          requestedBy: task.requestedBy,
+          requestedAt: task.requestedAt,
+          delegatedTo: task.delegatedTo || [],
+          delegatedEmails: task.delegatedEmails || [],
+          status: 'Respondido/Resuelto',
+          dueDate: task.dueDate,
+          isUrgent: task.isUrgent,
+          resolvedAt: data.resolvedAt || task.resolvedAt,
+          resolutionDescription: task.resolutionDescription,
+          recurrence: task.recurrence,
+        },
+        task.status,
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/25 to-slate-100/70">
       {/* Header */}
@@ -197,6 +258,19 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7 sm:px-6">
+        {toastMessage && (
+          <div className="flex items-center justify-between rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-900 shadow-xs">
+            <span>{toastMessage}</span>
+            <button
+              type="button"
+              onClick={() => setToastMessage(null)}
+              className="ml-4 text-xs font-bold text-cyan-700 hover:text-cyan-900"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
+
         {/* Selector de Área (Todas / Profesional / Personal) */}
         <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xs">
           <button
@@ -393,7 +467,7 @@ export function App() {
                 canDelete={appUser.role === 'admin' || task.createdByUid === appUser.uid}
                 onEdit={openEditModal}
                 onDelete={deleteTask}
-                onQuickStatusChange={updateTask}
+                onQuickStatusChange={handleQuickStatusChange}
               />
             ))}
           </div>
@@ -406,6 +480,7 @@ export function App() {
         onSave={async (data) => {
           if (editingTask) {
             await updateTask(editingTask.id, data);
+            await spawnNextRecurrenceIfNeeded(data, editingTask.status);
           } else {
             await createTask(data);
           }

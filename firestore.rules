@@ -30,6 +30,7 @@ service cloud.firestore {
     //   - isUrgent: bool (required)
     //   - resolvedAt: string (<= 20 chars) or null (required)
     //   - resolutionDescription: string (required, 0..5000 chars)
+    //   - recurrence: map (optional, { frequency, intervalDays?, weekdays?, monthDay? })
     //   - createdByUid: string (required, immutable, 1..128 chars)
     //   - createdByEmail: string (required, <= 254 chars)
     //   - createdByName: string (required, <= 150 chars)
@@ -103,13 +104,23 @@ service cloud.firestore {
         area in ['Profesional', 'Personal'];
     }
 
+    function isValidRecurrence(rec) {
+      return rec is map &&
+        rec.keys().hasAll(['frequency']) &&
+        rec.keys().hasOnly(['frequency', 'intervalDays', 'weekdays', 'monthDay']) &&
+        rec.frequency in ['none', 'daily', 'interval_days', 'weekly', 'monthly'] &&
+        (!('intervalDays' in rec.keys()) || (rec.intervalDays is int && rec.intervalDays >= 1 && rec.intervalDays <= 365)) &&
+        (!('weekdays' in rec.keys()) || (rec.weekdays is list && rec.weekdays.size() <= 7)) &&
+        (!('monthDay' in rec.keys()) || (rec.monthDay is int && rec.monthDay >= 1 && rec.monthDay <= 31));
+    }
+
     function isValidTaskStatus(status) {
       return status is string &&
         status in ['Pendiente', 'Pendiente información', 'Consultado', 'Respondido/Resuelto'];
     }
 
     function isValidTask(data) {
-      let allowedFields = [
+      let requiredFields = [
         'title',
         'description',
         'requestedBy',
@@ -128,8 +139,29 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasRequiredFields(allowedFields) &&
+      let allowedFields = [
+        'title',
+        'description',
+        'requestedBy',
+        'requestedAt',
+        'delegatedTo',
+        'delegatedEmails',
+        'area',
+        'status',
+        'dueDate',
+        'isUrgent',
+        'resolvedAt',
+        'resolutionDescription',
+        'recurrence',
+        'createdByUid',
+        'createdByEmail',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
         hasOnlyAllowedFields(allowedFields) &&
+        (!('recurrence' in data.keys()) || isValidRecurrence(data.recurrence)) &&
         isValidString(data.title, 1, 200) &&
         isValidString(data.description, 0, 5000) &&
         isValidString(data.requestedBy, 0, 150) &&

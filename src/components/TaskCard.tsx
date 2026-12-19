@@ -11,14 +11,14 @@ import {
 } from 'lucide-react';
 import { TASK_STATUSES, TaskFormData, TaskItem, TaskStatus } from '../types/task';
 import { formatDateES, getTodayISO, isOverdue } from '../utils/dates';
-import { AreaBadge, StatusBadge, UrgentBadge } from './StatusBadge';
+import { AreaBadge, RecurrenceBadge, StatusBadge, UrgentBadge } from './StatusBadge';
 
 interface TaskCardProps {
   task: TaskItem;
   canDelete: boolean;
   onEdit: (task: TaskItem) => void;
   onDelete: (taskId: string) => Promise<void>;
-  onQuickStatusChange: (taskId: string, data: Partial<TaskFormData>) => Promise<void>;
+  onQuickStatusChange: (task: TaskItem, data: Partial<TaskFormData>) => Promise<void>;
 }
 
 export function TaskCard({
@@ -41,7 +41,7 @@ export function TaskCard({
     if (newStatus === 'Respondido/Resuelto' && !task.resolvedAt) {
       update.resolvedAt = getTodayISO();
     }
-    await onQuickStatusChange(task.id, update);
+    await onQuickStatusChange(task, update);
   };
 
   return (
@@ -60,6 +60,7 @@ export function TaskCard({
             {task.isUrgent && <UrgentBadge />}
             <AreaBadge area={task.area} />
             <StatusBadge status={task.status} />
+            <RecurrenceBadge recurrence={task.recurrence} />
             {overdue && (
               <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                 Objetivo vencido

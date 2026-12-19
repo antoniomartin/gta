@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Home,
   Plus,
+  Repeat,
   User,
   UserPlus,
   X,
@@ -14,6 +15,8 @@ import {
 import {
   AppUser,
   DelegatedPerson,
+  RecurrenceConfig,
+  RecurrenceFrequency,
   TASK_STATUSES,
   TaskArea,
   TaskFormData,
@@ -53,6 +56,12 @@ export function TaskFormModal({
   const [resolvedAt, setResolvedAt] = useState('');
   const [resolutionDescription, setResolutionDescription] = useState('');
 
+  // Repetición
+  const [recurrenceFreq, setRecurrenceFreq] = useState<RecurrenceFrequency>('none');
+  const [intervalDays, setIntervalDays] = useState(2);
+  const [weekdays, setWeekdays] = useState<number[]>([1]); // Lunes por defecto
+  const [monthDay, setMonthDay] = useState(1);
+
   const [selectedUserUid, setSelectedUserUid] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [manualName, setManualName] = useState('');
@@ -74,6 +83,11 @@ export function TaskFormModal({
       setIsUrgent(Boolean(initialTask.isUrgent));
       setResolvedAt(initialTask.resolvedAt || '');
       setResolutionDescription(initialTask.resolutionDescription || '');
+      const rec = initialTask.recurrence;
+      setRecurrenceFreq(rec?.frequency || 'none');
+      setIntervalDays(rec?.intervalDays || 2);
+      setWeekdays(rec?.weekdays && rec.weekdays.length > 0 ? rec.weekdays : [1]);
+      setMonthDay(rec?.monthDay || 1);
     } else {
       setArea(defaultArea);
       setTitle('');
@@ -86,6 +100,10 @@ export function TaskFormModal({
       setIsUrgent(false);
       setResolvedAt('');
       setResolutionDescription('');
+      setRecurrenceFreq('none');
+      setIntervalDays(2);
+      setWeekdays([1]);
+      setMonthDay(Number(getTodayISO().split('-')[2]) || 1);
     }
     setSelectedUserUid('');
     setManualEmail('');
@@ -143,6 +161,15 @@ export function TaskFormModal({
     setSaving(true);
     setError(null);
     try {
+      const recurrence: RecurrenceConfig = { frequency: recurrenceFreq };
+      if (recurrenceFreq === 'interval_days') {
+        recurrence.intervalDays = Math.min(365, Math.max(1, Math.round(intervalDays || 1)));
+      } else if (recurrenceFreq === 'weekly') {
+        recurrence.weekdays = weekdays.length > 0 ? weekdays : [1];
+      } else if (recurrenceFreq === 'monthly') {
+        recurrence.monthDay = Math.min(31, Math.max(1, Math.round(monthDay || 1)));
+      }
+
       await onSave({
         area,
         title: title.trim(),
@@ -156,6 +183,7 @@ export function TaskFormModal({
         isUrgent,
         resolvedAt: resolvedAt || null,
         resolutionDescription: resolutionDescription.trim(),
+        recurrence,
       });
       onClose();
     } catch (err) {
@@ -164,6 +192,12 @@ export function TaskFormModal({
     } finally {
       setSaving(false);
     }
+  };
+
+  const toggleWeekday = (day: number) => {
+    setWeekdays((prev) =>
+      prev.includes(day) ? (prev.length > 1 ? prev.filter((d) => d !== day) : prev) : [...prev, day],
+    );
   };
 
   const availableUsers = users.filter(
@@ -399,6 +433,93 @@ export function TaskFormModal({
                       />
                     </div>
                   </div>
+                </div>
+
+                {/* Repetición */}
+                <div className="rounded-2xl border border-cyan-100 bg-cyan-50/40 p-4 space-y-3">
+                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                    <Repeat className="h-4 w-4 text-cyan-600" />
+                    Repetición automática
+                  </label>
+
+                  <select
+                    value={recurrenceFreq}
+                    onChange={(e) => setRecurrenceFreq(e.target.value as RecurrenceFrequency)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+                  >
+                    <option value="none">No se repite</option>
+                    <option value="daily">Todos los días</option>
+                    <option value="interval_days">Cada X días</option>
+                    <option value="weekly">Días concretos de la semana</option>
+                    <option value="monthly">Un día concreto del mes</option>
+                  </select>
+
+                  {recurrenceFreq === 'interval_days' && (
+                    <div className="flex items-center gap-2 text-sm text-slate-700">
+                      <span>Repetir cada</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={intervalDays}
+                        onChange={(e) => setIntervalDays(Number(e.target.value))}
+                        className="w-20 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-center text-sm font-semibold focus:border-cyan-500 focus:outline-none"
+                      />
+                      <span>días</span>
+                    </div>
+                  )}
+
+                  {recurrenceFreq === 'weekly' && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { d: 1, label: 'L' },
+                        { d: 2, label: 'M' },
+                        { d: 3, label: 'X' },
+                        { d: 4, label: 'J' },
+                        { d: 5, label: 'V' },
+                        { d: 6, label: 'S' },
+                        { d: 0, label: 'D' },
+                      ].map((item) => {
+                        const active = weekdays.includes(item.d);
+                        return (
+                          <button
+                            key={item.d}
+                            type="button"
+                            onClick={() => toggleWeekday(item.d)}
+                            className={`h-8 w-8 rounded-full text-xs font-bold transition ${
+                              active
+                                ? 'bg-cyan-600 text-white shadow-xs'
+                                : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {recurrenceFreq === 'monthly' && (
+                    <div className="flex items-center gap-2 text-sm text-slate-700">
+                      <span>El día</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={31}
+                        value={monthDay}
+                        onChange={(e) => setMonthDay(Number(e.target.value))}
+                        className="w-20 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-center text-sm font-semibold focus:border-cyan-500 focus:outline-none"
+                      />
+                      <span>de cada mes</span>
+                    </div>
+                  )}
+
+                  {recurrenceFreq !== 'none' && (
+                    <p className="text-[11px] text-cyan-800">
+                      Al marcar la tarea como <strong>Respondido/Resuelto</strong>, se creará
+                      automáticamente la siguiente pendiente.
+                    </p>
+                  )}
                 </div>
 
                 {/* Delegar a varias personas */}

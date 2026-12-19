@@ -6,8 +6,10 @@ import {
   HelpCircle,
   Home,
   MessageCircle,
+  Repeat,
 } from 'lucide-react';
-import { TaskArea, TaskStatus } from '../types/task';
+import { RecurrenceConfig, TaskArea, TaskStatus } from '../types/task';
+import { formatRecurrenceLabel } from '../utils/dates';
 
 const STATUS_STYLES: Record<
   TaskStatus,
@@ -76,6 +78,18 @@ export function UrgentBadge() {
     <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
       <AlertTriangle className="h-3 w-3" />
       Urgente
+    </span>
+  );
+}
+
+export function RecurrenceBadge({ recurrence }: { recurrence?: RecurrenceConfig }) {
+  const label = formatRecurrenceLabel(recurrence);
+  if (!label) return null;
+
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-xs font-medium text-cyan-700">
+      <Repeat className="h-3 w-3" />
+      {label}
     </span>
   );
 }
