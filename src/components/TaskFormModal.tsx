@@ -186,9 +186,16 @@ export function TaskFormModal({
         recurrence,
       });
       onClose();
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      setError('No se pudo guardar la tarea. Inténtalo de nuevo.');
+      const fbErr = err as { code?: string; message?: string };
+      if (fbErr?.code === 'permission-denied') {
+        setError(
+          'Permiso denegado en Firestore: publica el archivo firestore.rules actualizado en Firebase Console > Firestore Database > Reglas.',
+        );
+      } else {
+        setError(`No se pudo guardar la tarea (${fbErr?.code || 'error'}). Inténtalo de nuevo.`);
+      }
     } finally {
       setSaving(false);
     }
